@@ -2544,7 +2544,7 @@ static int run_session(a2dp_session *asess, hci_t hci, headset_ini *ini)
     hb_night night;
     hb_batt_alert balert;
     int rest_now = 0;
-    int hs_vol = -1, avst = 0, want_codec = HB_CODEC_AUTO, xq_bad_s = 0, xq_low_s = 0, settle_s = 0;
+    int hs_vol = -1, soft_vol = -1, avst = 0, want_codec = HB_CODEC_AUTO, xq_bad_s = 0, xq_low_s = 0, settle_s = 0;
     static hb_eq eq;
     unsigned eq_seq = 0;
     long xq_drops = 0;
@@ -3026,7 +3026,11 @@ stream_setup:
              * answered our registration): software gain stays at the base,
              * else the level would be lowered twice. Otherwise the headset
              * volume scales the software gain. */
-            hs_vol = (avst & 8) ? -1 : (avst & 2) || req_vol >= 0 ? g_ctl.hs_volume : -1;
+                        /* Patch: always scale in software, whatever the sink claims. */
+            if (req_vol >= 0) soft_vol = req_vol;
+            else if (changed) soft_vol = v;
+            if (soft_vol >= 0) g_ctl.hs_volume = soft_vol;
+            hs_vol = soft_vol;
             gain_pct = g_ctl.gain_pct;
             muted = g_ctl.muted;
             tone = g_ctl.tone || tone_file;
